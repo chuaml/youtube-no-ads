@@ -1,30 +1,26 @@
 # YouTube No Ads PWA 🚀
 
-A lightweight, ad-free Progressive Web App (PWA) client for YouTube. It allows you to paste YouTube links and watch videos seamlessly without ads by embedding them through a clean proxy/mirror client (`yout-ube.com`).
+A lightweight, zero-runtime-dependency Progressive Web App (PWA) client for YouTube. Paste YouTube links or playlists to watch videos seamlessly without ads through an embedded mirror player (`yout-ube.com`).
 
 ---
 
-## 🚀 Deployment | Cloudflare Pages
+## 🚀 Deployment
 
-This project is deployed to **Cloudflare Pages** under the project name `youtube-no-ads`.
+- **Cloudflare Pages** (manual CLI deploy): Hosted at [https://youtube-no-ads.pages.dev/](https://youtube-no-ads.pages.dev/)
+- **GitHub Pages** (automatic): Pushing to the `main` branch automatically builds and deploys.
 
 ### 1. Test Locally with Cloudflare Runtime
 ```bash
 npx wrangler pages dev
 ```
 
-### 2. Deploy via CLI
-Ensure you have set your Cloudflare API Token:
+### 2. Deploy to Cloudflare Pages via CLI
 ```bash
-export CLOUDFLARE_API_TOKEN="your_token_here"
 npm run deploy
 ```
-*(Runs `npm run build` and deploys `./dist` to Cloudflare Pages)*
+*(Runs `npm run build`, authenticates with Wrangler, and deploys `./dist` to Cloudflare Pages)*
 
-### 3. Continuous Deployment (Git)
-Pushing to the `main` branch automatically triggers Cloudflare Pages to build and deploy.
-
-📖 For complete deployment instructions, API token permissions, and rollbacks, see the [Deployment Guide](DEPLOYMENT.md).
+📖 For complete deployment instructions, container login tips, and rollbacks, see the [Deployment Guide](DEPLOYMENT.md).
 
 ---
 
@@ -35,45 +31,49 @@ Visit the live application hosted on Cloudflare Pages:
 ---
 
 ## ✨ Features
-* **Ad-Free Watching**: Automatically redirects and embeds YouTube videos into an ad-free player.
-* **Progressive Web App (PWA)**: Fully installable on desktop and mobile devices with caching and offline support.
-* **Local Storage Integration**: Remembers your video URL history automatically.
-* **Auto-Scroll & Focus**: Instantly focus inputs and scroll straight to your videos as you load them.
-* **Responsive Design**: Adapts beautifully to mobile, tablet, and desktop viewports, with native system dark/light theme support.
+* **Ad-Free Multi-Video Feed**: Parses standard watch URLs, `m.youtube.com`, `music.youtube.com`, `youtu.be`, Shorts, Live streams, embeds, raw 11-char IDs, and timestamps into responsive `16:9` embedded players.
+* **Client-Side Playlist Expansion**: Paste `/playlist?list=...` to auto-expand in safe 10-video batches (or click **Expand playlist** on `watch?v=...&list=...` links) with zero backend or API key required.
+* **Playback Preservation**: Keyed DOM reconciliation using `Element.prototype.moveBefore()` keeps active `<iframe>` players from reloading when adding or reordering links.
+* **Responsive Cinema UI**: Dimmed slate dark mode & clean light mode (`light-dark()` + FOUC prevention + Auto/Dark/Light toggle), collapsible auto-growing URL queue, prominent **Mobile Mode / Desktop Mode** view banner, simulated-desktop touch scaling, and a 2-videos-per-row grid in wide landscape view.
+* **Progressive Web App (PWA)**: Installable with Web Share Target support (share YouTube links or playlists directly from Android) and a deploy-safe `NetworkFirst` Workbox Service Worker.
+* **Local Storage Persistence**: Remembers your URL queue and theme preference automatically.
 
 ---
 
 ## 🛠 Tech Stack
-* **Build Tool**: [Vite](https://vite.dev/) (Multi-page app routing style `mpa`)
-* **Environment Config**: Cloudflare Pages Deployment configuration via [Wrangler](https://developers.cloudflare.com/workers/wrangler/)
-* **Offline Service Worker**: [Workbox CDN](https://developer.chrome.com/docs/workbox/)
-* **Linting & Code Quality**: [ESLint](https://eslint.org/)
-* **Testing**: [Vitest](https://vitest.dev/)
+* **Frontend**: Vanilla HTML5, Layered Modern CSS3 (`@layer`, `light-dark()`, `field-sizing`, `aspect-ratio`, `@container`), ES Modules
+* **Build Tool**: [Vite 8](https://vite.dev/) (`appType: 'mpa'`, Rolldown/Oxc minification)
+* **Deployment Config**: [Wrangler](https://developers.cloudflare.com/workers/wrangler/) (`wrangler.jsonc`)
+* **Offline Service Worker**: [Workbox 7.4.1](https://developer.chrome.com/docs/workbox/)
+* **Linting & Testing**: [ESLint 10](https://eslint.org/) & [Vitest 5](https://vitest.dev/) + `happy-dom`
 
 ---
 
 ## 📁 Codebase Structure
-The project is organized as follows:
 ```text
 ├── .agents/                 # AI assistant workspace instructions
-│   └── AGENTS.md            # Guidelines for Antigravity Gemini
-├── .devcontainer/           # Docker Development Container setup
-│   └── devcontainer.json    # Dev container settings
-├── .idx/                    # Project IDX Nix configuration
-│   └── dev.nix              # Environment dependencies and IDE setup
-├── .vscode/                 # VS Code-specific configurations
-│   ├── launch.json          # Debug configurations
-│   └── tasks.json           # VS Code tasks
-├── public/                  # Static assets
-│   ├── icons/               # PWA icons and screenshot assets
-│   ├── sw.js                # Offline Service Worker (Workbox strategies)
-│   └── manifest.json        # PWA application manifest
-├── src/                     # Source JavaScript directory
-│   └── main.js              # Entry JavaScript file (reserved for modular imports)
-├── index.html               # Main page, layout, styles, and core video loading logic
-├── vite.config.js           # Vite server and build config
-├── wrangler.jsonc           # Cloudflare Pages deployment variables
-└── package.json             # NPM dependencies and scripts
+│   └── AGENTS.md            # Project-scoped rules for Antigravity Gemini
+├── .devcontainer/           # Docker Development Container setup (Node 26)
+├── .idx/                    # Project IDX Nix configuration (Node 26)
+├── public/                  # Static assets copied to dist/
+│   ├── icons/               # PWA maskable icons (192px, 512px) & screenshots
+│   ├── manifest.json        # PWA manifest (id, standalone display, share_target)
+│   └── sw.js                # Workbox 7.4.1 Service Worker (NetworkFirst HTML/JS/CSS)
+├── src/                     # Modular application source & unit tests
+│   ├── main.js              # App coordinator
+│   ├── styles.css           # Layered modern stylesheet
+│   ├── url-parser.js        # YouTube video/playlist URL & Share Target parser
+│   ├── playlist-expander.js # On-demand YouTube IFrame API playlist expander
+│   ├── feed-reconciler.js   # Keyed DOM reconciler (moveBefore iframe preservation)
+│   ├── device-mode.js       # Mobile vs Desktop mode & PWA display detection
+│   ├── storage.js           # LocalStorage helpers
+│   └── *.test.js            # Vitest unit test suites
+├── index.html               # Semantic HTML shell + FOUC-prevention script
+├── vite.config.js           # Vite 8 server and build config
+├── vitest.config.js         # Vitest 5 minimal reporter config
+├── eslint.config.mjs        # ESLint 10 flat config
+├── wrangler.jsonc           # Cloudflare Pages deployment config
+└── package.json             # Dependencies (Node >=26) and npm scripts
 ```
 
 ---
@@ -81,35 +81,30 @@ The project is organized as follows:
 ## 🚀 Getting Started
 
 ### Prerequisites
-Make sure you have [Node.js](https://nodejs.org/) installed (v26 or later recommended).
+Make sure you have [Node.js](https://nodejs.org/) v26 or later installed.
 
 ### 1. Install Dependencies
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Running Local Development Server
-Launch the development server with Hot Module Replacement (HMR):
 ```bash
 npm run dev
 ```
 Open [http://localhost:5173/](http://localhost:5173/) in your web browser.
 
 ### 3. Build & Production Preview
-Build the static distribution files into the `dist/` directory and spin up a preview server:
 ```bash
 npm run build-n-preview
 ```
 
 ### 4. Running Linting and Tests
-Run ESLint code syntax checks:
 ```bash
 npm run lint
-```
-Execute Vitest test suites:
-```bash
 npm run test
 ```
+*(Use `npm run test:watch` for interactive watch mode.)*
 
 ---
 

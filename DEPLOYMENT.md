@@ -24,7 +24,7 @@ Before publishing changes, always run the local quality checks:
 
 ```bash
 # 1. Run unit tests
-npm run test -- --run
+npm run test
 
 # 2. Check syntax and style with ESLint
 npm run lint
@@ -117,5 +117,5 @@ Open [http://localhost:8788](http://localhost:8788) (Wrangler) or [http://localh
 ## 5. Troubleshooting & Rollbacks
 
 - **Instant Rollback**: In the Cloudflare Dashboard under **Workers & Pages** > **youtube-no-ads** > **Deployments**, locate any previous successful deployment and select **Rollback to this deployment**.
-- **PWA Caching & Stale Assets**: If updates do not reflect immediately on mobile/client devices, the Service Worker cache (`html-cache`) will refresh on the next visit (configured with `StaleWhileRevalidate` in [public/sw.js](file:///app/public/sw.js)). Appending `?nocache=1` bypasses the cache.
+- **PWA Caching & Stale Assets**: [public/sw.js](file:///app/public/sw.js) uses same-origin `NetworkFirst` (3s timeout) for HTML (`app-pages-v2`) and JS/CSS (`app-assets-v2`) with immediate `skipWaiting()` / `clientsClaim()` activation and automatic legacy cache cleanup. Appending `?nocache=1` bypasses the document cache.
 - **Missing Token Error**: If Wrangler reports `You are not authenticated`, ensure `CLOUDFLARE_API_TOKEN` is set in the current terminal session, or run `npx wrangler login` in an interactive browser environment.
