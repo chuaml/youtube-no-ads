@@ -5,6 +5,7 @@
 import { parseInputLines, extractShareTargetLink } from './url-parser.js';
 import { FeedReconciler } from './feed-reconciler.js';
 import { loadSavedUrls, saveUrls, loadSavedTheme, saveTheme } from './storage.js';
+import { detectDeviceMode, detectDisplayMode, getDeviceModeBadgeInfo } from './device-mode.js';
 
 const SAMPLE_VIDEOS = [
   'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
@@ -35,10 +36,33 @@ function initApp() {
   const btnClear = document.getElementById('btnClear');
   const btnSample = document.getElementById('btnSample');
   const feedStatus = document.getElementById('feedStatus');
+  const deviceModeBadge = document.getElementById('deviceModeBadge');
+  const deviceModeIcon = document.getElementById('deviceModeIcon');
+  const deviceModeLabel = document.getElementById('deviceModeLabel');
   const btnThemeToggle = document.getElementById('btnThemeToggle');
   const themeIcon = document.getElementById('themeIcon');
 
   if (!txtVideoUrls || !videoContainer) return;
+
+  // Update Device Mode Indicator (Mobile vs Desktop)
+  function updateDeviceModeIndicator() {
+    if (!deviceModeBadge) return;
+    const deviceMode = detectDeviceMode();
+    const displayMode = detectDisplayMode();
+    const info = getDeviceModeBadgeInfo(deviceMode, {
+      displayMode,
+      viewportWidth: window.innerWidth,
+    });
+
+    deviceModeBadge.setAttribute('data-device-mode', info.mode);
+    deviceModeBadge.setAttribute('title', info.title);
+    deviceModeBadge.setAttribute('aria-label', info.ariaLabel);
+    if (deviceModeIcon) deviceModeIcon.textContent = info.icon;
+    if (deviceModeLabel) deviceModeLabel.textContent = info.label;
+  }
+
+  updateDeviceModeIndicator();
+  window.addEventListener('resize', updateDeviceModeIndicator, { passive: true });
 
   // Initialize Theme
   let currentTheme = loadSavedTheme();
