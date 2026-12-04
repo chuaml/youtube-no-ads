@@ -26,12 +26,12 @@ flowchart LR
 | Component | Technology / Tool | Version / Details |
 | :--- | :--- | :--- |
 | **Frontend Core** | Vanilla HTML5, CSS3, JavaScript (ES2024 / ES Modules) | No external frontend framework; raw DOM manipulation |
-| **Bundler & Server** | [Vite](file:///app/vite.config.js) | v7.3.5; MPA mode (`appType: 'mpa'`), base `./`, drops `console`/`debugger` in production |
-| **Deployment / Edge** | [Cloudflare Pages / Wrangler](file:///app/wrangler.jsonc) | Wrangler v4.69.0; output directory `./dist` |
-| **Linting** | [ESLint](file:///app/eslint.config.mjs) | Flat config (`eslint.config.mjs`), `@eslint/js` 9.34.0, globals for browser & service worker |
-| **Testing** | [Vitest](file:///app/package.json#L23) | v4.1.5; currently no test files configured |
-| **Dev Containers** | Docker & DevContainer | Based on `mcr.microsoft.com/devcontainers/javascript-node:24` with Antigravity CLI |
-| **Cloud IDE** | Project IDX | Configured via [.idx/dev.nix](file:///app/.idx/dev.nix) using Node.js 24 and extensions |
+| **Bundler & Server** | [Vite](file:///app/vite.config.js) | v8.4.1; MPA mode (`appType: 'mpa'`), base `./`, Rolldown/Oxc drops `console`/`debugger` in production |
+| **Deployment / Edge** | [Cloudflare Pages / Wrangler](file:///app/wrangler.jsonc) | Wrangler v4.171.0; output directory `./dist` |
+| **Linting** | [ESLint](file:///app/eslint.config.mjs) | Flat config (`eslint.config.mjs`), ESLint v10.16.0 / `@eslint/js` v10.0.1, `globals` v17 for browser & service worker |
+| **Testing** | [Vitest](file:///app/package.json#L26) | v5.1.2 + `happy-dom`; unit test suites in `src/*.test.js` (`url-parser`, `storage`, `feed-reconciler`) |
+| **Dev Containers** | Docker & DevContainer | Based on `mcr.microsoft.com/devcontainers/javascript-node:26` with Antigravity CLI |
+| **Cloud IDE** | Project IDX | Configured via [.idx/dev.nix](file:///app/.idx/dev.nix) using Node.js 26 and extensions |
 
 ---
 
@@ -116,7 +116,9 @@ The inline `loadVideo(links)` function parses input lines as follows:
 | `npm run preview` | Serves `./dist` locally | Runs on port `4173` |
 | `npm run build-n-preview`| Builds and starts preview server | Convenient single command |
 | `npm run lint` | Runs ESLint flat config | Checks all `.js`, `.mjs`, `.cjs` |
-| `npm run test` | Runs Vitest in watch mode | Requires test files or `--passWithNoTests` |
+| `npm run test` | Runs Vitest once and exits | Non-interactive default (safe for CI and AI agents) |
+| `npm run test:agent` | Runs Vitest with `--reporter=agent` | Compact token-efficient output for AI agents |
+| `npm run test:watch` | Runs Vitest in watch mode | Interactive local development |
 | `npx wrangler pages dev` | Emulates Cloudflare Pages | Tests edge hosting environment locally |
 
 ---

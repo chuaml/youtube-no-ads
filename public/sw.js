@@ -1,6 +1,6 @@
 // using Workbox library
 importScripts(
-    'https://storage.googleapis.com/workbox-cdn/releases/6.4.1/workbox-sw.js'
+    'https://storage.googleapis.com/workbox-cdn/releases/7.4.1/workbox-sw.js'
 );
 
 // offline assets loading strategy

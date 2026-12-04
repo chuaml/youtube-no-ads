@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "youtube-no-ads",
   "pages_build_output_dir": "./dist",
-  "compatibility_date": "2026-06-19",
+  "compatibility_date": "2026-12-04",
   "observability": {
     "enabled": true
   },

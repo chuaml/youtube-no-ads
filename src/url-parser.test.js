@@ -150,14 +150,22 @@ describe('parseInputLines', () => {
 });
 
 describe('extractShareTargetLink', () => {
-  it('extracts direct URL when present in url parameter', () => {
-    expect(extractShareTargetLink({ url: 'https://youtu.be/dQw4w9WgXcQ' })).toBe('https://youtu.be/dQw4w9WgXcQ');
+  it('extracts direct URL when present in url parameter and prioritizes url over text/title', () => {
+    expect(extractShareTargetLink({ url: '  https://youtu.be/dQw4w9WgXcQ  ' })).toBe('https://youtu.be/dQw4w9WgXcQ');
     expect(extractShareTargetLink(new URLSearchParams('url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ'))).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    expect(
+      extractShareTargetLink({
+        url: 'https://youtu.be/dQw4w9WgXcQ',
+        text: 'https://youtu.be/jNQXAC9IVRw',
+        title: 'https://youtu.be/9bZkp7q19f0',
+      })
+    ).toBe('https://youtu.be/dQw4w9WgXcQ');
   });
 
-  it('extracts YouTube URL embedded inside text parameter', () => {
+  it('extracts YouTube URL embedded inside text parameter (plain object or URLSearchParams)', () => {
     expect(extractShareTargetLink({ text: 'Check out this awesome track: https://youtu.be/dQw4w9WgXcQ' })).toBe('https://youtu.be/dQw4w9WgXcQ');
     expect(extractShareTargetLink({ text: 'https://www.youtube.com/shorts/3jz_J3E33yA cool short' })).toBe('https://www.youtube.com/shorts/3jz_J3E33yA');
+    expect(extractShareTargetLink(new URLSearchParams('text=Watch+https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ'))).toBe('https://youtu.be/dQw4w9WgXcQ');
   });
 
   it('extracts video from title if text and url are empty', () => {

@@ -13,7 +13,7 @@ This guide documents the complete deployment and publishing workflow for **YouTu
 | **Build System** | [Vite](file:///app/vite.config.js) (`npm run build`) |
 | **Output Directory** | `./dist` |
 | **Configuration File** | [wrangler.jsonc](file:///app/wrangler.jsonc) |
-| **Compatibility Date** | `2026-06-19` |
+| **Compatibility Date** | `2026-12-04` |
 | **GitHub Repository** | [`chuaml/youtube-no-ads`](https://github.com/chuaml/youtube-no-ads.git) |
 
 ---

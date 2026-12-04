@@ -6,10 +6,10 @@
 ## otherwise just use a pre-built image template for dev-container and dev-only purpose
 
 # this is for production, lack basic tools, not suitable for development-only purpose
-# FROM node:24.13-alpine  
+# FROM node:26-alpine  
 
 # pre-built image for dev-only purpose
-FROM mcr.microsoft.com/devcontainers/javascript-node:24  
+FROM mcr.microsoft.com/devcontainers/javascript-node:26  
 
 ## agentic coding
 RUN curl -fsSL https://antigravity.google/cli/install.sh | bash
@@ -21,7 +21,7 @@ WORKDIR /app
 COPY package.json package-lock.json  ./
 
 # Install dependencies
-RUN npm install
+RUN npm ci
 
 # USER node
 

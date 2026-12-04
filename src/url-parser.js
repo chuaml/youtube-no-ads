@@ -143,19 +143,10 @@ export function parseInputLines(rawText) {
 export function extractShareTargetLink(params) {
   if (!params) return null;
 
-  let urlParam = '';
-  let textParam = '';
-  let titleParam = '';
-
-  if (typeof params.get === 'function') {
-    urlParam = params.get('url') || '';
-    textParam = params.get('text') || '';
-    titleParam = params.get('title') || '';
-  } else {
-    urlParam = params.url || '';
-    textParam = params.text || '';
-    titleParam = params.title || '';
-  }
+  const hasGet = typeof params.get === 'function';
+  const urlParam = (hasGet ? params.get('url') : params.url) || '';
+  const textParam = (hasGet ? params.get('text') : params.text) || '';
+  const titleParam = (hasGet ? params.get('title') : params.title) || '';
 
   // 1. Check direct url parameter
   if (urlParam && extractVideoId(urlParam)) {

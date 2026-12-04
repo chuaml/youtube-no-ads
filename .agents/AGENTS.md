@@ -12,8 +12,8 @@ This project is a lightweight, ad-free Progressive Web App (PWA) mirror client f
 - **Linting & Testing**: ESLint (`eslint.config.mjs`) and Vitest (`vitest`).
 - **Deployment & Hosting**: Cloudflare Pages managed via Wrangler (`wrangler.jsonc`).
 - **Development Environments**:
-  - **Project IDX**: Nix environment (`.idx/dev.nix`) specifying Node 24 and essential extensions.
-  - **Docker Dev Container**: Dev container configuration (`.devcontainer/devcontainer.json` and `compose.dev.yml`) using `javascript-node:24`.
+  - **Project IDX**: Nix environment (`.idx/dev.nix`) specifying Node 26 and essential extensions.
+  - **Docker Dev Container**: Dev container configuration (`.devcontainer/devcontainer.json` and `compose.dev.yml`) using `javascript-node:26`.
 
 ---
 
@@ -40,7 +40,7 @@ Always use the following npm scripts to manage the project:
 * **Preview production build locally**: `npm run preview`
 * **Build and preview in one step**: `npm run build-n-preview`
 * **Run ESLint checker**: `npm run lint`
-* **Run Unit/Integration tests**: `npm run test`
+* **Run Unit/Integration tests (non-interactive)**: `npm run test` (or `npm run test:agent` for compact AI-agent output; `npm run test:watch` for interactive watch mode)
 
 ---
 

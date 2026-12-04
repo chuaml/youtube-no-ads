@@ -81,7 +81,7 @@ The project is organized as follows:
 ## 🚀 Getting Started
 
 ### Prerequisites
-Make sure you have [Node.js](https://nodejs.org/) installed (v24 or later recommended).
+Make sure you have [Node.js](https://nodejs.org/) installed (v26 or later recommended).
 
 ### 1. Install Dependencies
 ```bash
