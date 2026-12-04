@@ -595,6 +595,44 @@
     }
   }
 
+  /* --- Inline Playlist Expansion Bar --- */
+  .playlist-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-size: 0.86rem;
+    color: var(--text);
+
+    &[hidden] {
+      display: none;
+    }
+
+    &[data-state="error"] {
+      background-color: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+  }
+
+  .playlist-bar-text {
+    min-inline-size: 0;
+    flex: 1 1 12rem;
+    font-weight: 500;
+  }
+
+  .playlist-bar-actions {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
   /* --- Cinema Single-Column Video Feed --- */
   .video-feed {
     display: flex;
@@ -856,6 +894,11 @@
     #txtVideoUrls {
       font-size: 1.2rem;
       padding: 0.9rem 1rem;
+    }
+
+    .playlist-bar {
+      font-size: 1.1rem;
+      padding: 0.85rem 1.1rem;
     }
 
     .video-card-header {

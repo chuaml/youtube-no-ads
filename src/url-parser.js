@@ -4,6 +4,7 @@
  */
 
 export const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
+export const PLAYLIST_ID_REGEX = /^[a-zA-Z0-9_-]{2,}$/;
 
 /**
  * Normalizes and extracts YouTube video ID and optional timestamp from a string.
@@ -134,8 +135,90 @@ export function parseInputLines(rawText) {
 }
 
 /**
+ * Extracts YouTube playlist metadata from a URL if it contains a valid `list` parameter.
+ * Supports:
+ * - Pure playlist URLs: https://www.youtube.com/playlist?list=PL...
+ * - Watch URLs with list: https://www.youtube.com/watch?v=...&list=PL...
+ * - Mobile / Music subdomains and youtu.be links with ?list=...
+ *
+ * @param {string} input - Raw URL string
+ * @returns {{ listId: string, videoId: string | null, isPurePlaylist: boolean, originalUrl: string } | null}
+ */
+export function extractPlaylistInfo(input) {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+
+  let urlString = trimmed;
+  if (!urlString.includes('://')) {
+    urlString = 'https://' + urlString;
+  }
+
+  let url;
+  try {
+    url = new URL(urlString);
+  } catch {
+    return null;
+  }
+
+  const host = url.hostname.toLowerCase().replace(/^www\./, '');
+  const isYouTubeHost =
+    host === 'youtube.com' ||
+    host === 'm.youtube.com' ||
+    host === 'music.youtube.com' ||
+    host.endsWith('.youtube.com');
+  const isShortHost = host === 'youtu.be';
+
+  if (!isYouTubeHost && !isShortHost) {
+    return null;
+  }
+
+  const rawListId = url.searchParams.get('list');
+  const listId = rawListId ? rawListId.trim() : '';
+  if (!listId || !PLAYLIST_ID_REGEX.test(listId)) {
+    return null;
+  }
+
+  const extractedVideo = extractVideoId(trimmed);
+  const videoId = extractedVideo ? extractedVideo.id : null;
+
+  return {
+    listId,
+    videoId,
+    isPurePlaylist: !videoId,
+    originalUrl: trimmed,
+  };
+}
+
+/**
+ * Scans multiline textarea input for unique YouTube playlist references.
+ *
+ * @param {string} rawText - Multiline text from textarea
+ * @returns {Array<{ lineIndex: number, listId: string, videoId: string | null, isPurePlaylist: boolean, originalUrl: string }>}
+ */
+export function findPlaylistLines(rawText) {
+  if (typeof rawText !== 'string') return [];
+  const lines = rawText.split('\n');
+  const results = [];
+  const seenLists = new Set();
+
+  for (let i = 0; i < lines.length; i++) {
+    const info = extractPlaylistInfo(lines[i]);
+    if (info && !seenLists.has(info.listId)) {
+      seenLists.add(info.listId);
+      results.push({
+        lineIndex: i,
+        ...info,
+      });
+    }
+  }
+
+  return results;
+}
+
+/**
  * Extracts a valid YouTube URL from Web Share Target parameters (url, text, title).
- * Handles raw links, text containing links, and URLSearchParams objects.
+ * Handles raw links, playlist links, text containing links, and URLSearchParams objects.
  *
  * @param {{ url?: string | null, text?: string | null, title?: string | null } | URLSearchParams} params
  * @returns {string | null}
@@ -148,8 +231,10 @@ export function extractShareTargetLink(params) {
   const textParam = (hasGet ? params.get('text') : params.text) || '';
   const titleParam = (hasGet ? params.get('title') : params.title) || '';
 
+  const isSupportedShareValue = (value) => Boolean(extractVideoId(value) || extractPlaylistInfo(value));
+
   // 1. Check direct url parameter
-  if (urlParam && extractVideoId(urlParam)) {
+  if (urlParam && isSupportedShareValue(urlParam)) {
     return urlParam.trim();
   }
 
@@ -159,7 +244,7 @@ export function extractShareTargetLink(params) {
     const urlMatches = str.match(/https?:\/\/[^\s]+/gi);
     if (urlMatches) {
       for (const u of urlMatches) {
-        if (extractVideoId(u)) {
+        if (isSupportedShareValue(u)) {
           return u;
         }
       }
@@ -168,6 +253,9 @@ export function extractShareTargetLink(params) {
     for (const token of tokens) {
       if (extractVideoId(token)) {
         return token.includes('://') ? token : `https://www.youtube.com/watch?v=${token}`;
+      }
+      if (extractPlaylistInfo(token)) {
+        return token.includes('://') ? token : `https://${token}`;
       }
     }
     return null;

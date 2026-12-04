@@ -80,7 +80,12 @@
                     <span class="composer-hint">One YouTube URL per line</span>
                 </div>
 
-                <textarea id="txtVideoUrls" rows="3" placeholder="Paste YouTube watch URLs, share links, Shorts, or Live links (one per line)...&#10;e.g., https://www.youtube.com/watch?v=dQw4w9WgXcQ" spellcheck="false" autofocus aria-label="YouTube video URLs"></textarea>
+                <textarea id="txtVideoUrls" rows="3" placeholder="Paste YouTube watch URLs, playlists, share links, Shorts, or Live links (one per line)...&#10;e.g., https://www.youtube.com/watch?v=dQw4w9WgXcQ" spellcheck="false" autofocus aria-label="YouTube video URLs"></textarea>
+
+                <div id="playlistBar" class="playlist-bar" role="status" aria-live="polite" hidden>
+                    <span id="playlistBarText" class="playlist-bar-text"></span>
+                    <div id="playlistBarActions" class="playlist-bar-actions"></div>
+                </div>
             </div>
         </details>
 

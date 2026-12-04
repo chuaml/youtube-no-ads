@@ -2,10 +2,19 @@
  * Main application coordinator for YouTube No-Ads
  */
 
-import { parseInputLines, extractShareTargetLink } from './url-parser.js';
+import { parseInputLines, findPlaylistLines, extractShareTargetLink } from './url-parser.js';
 import { FeedReconciler } from './feed-reconciler.js';
 import { THEME_KEY, loadSavedUrls, saveUrls, loadSavedTheme, saveTheme } from './storage.js';
 import { detectDeviceMode, detectDisplayMode, getDeviceModeBadgeInfo } from './device-mode.js';
+import {
+  DEFAULT_BATCH_SIZE,
+  getUnsupportedPlaylistReason,
+  buildWatchUrl,
+  slicePlaylistBatch,
+  replaceLineWithUrls,
+  appendUrlsToText,
+  fetchPlaylistVideoIds,
+} from './playlist-expander.js';
 
 const SAMPLE_VIDEOS = [
   'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
@@ -36,6 +45,9 @@ function initApp() {
   const btnClear = document.getElementById('btnClear');
   const btnSample = document.getElementById('btnSample');
   const feedStatus = document.getElementById('feedStatus');
+  const playlistBar = document.getElementById('playlistBar');
+  const playlistBarText = document.getElementById('playlistBarText');
+  const playlistBarActions = document.getElementById('playlistBarActions');
   const deviceModeBadge = document.getElementById('deviceModeBadge');
   const deviceModeIcon = document.getElementById('deviceModeIcon');
   const deviceModeLabel = document.getElementById('deviceModeLabel');
@@ -134,17 +146,221 @@ function initApp() {
   });
 
   // Update Status Badge
-  function updateStatus(parsedCount, lineCount) {
+  function updateStatus(parsedCount, lineCount, pendingPurePlaylists = 0) {
     if (!feedStatus) return;
     if (parsedCount === 0) {
       feedStatus.textContent = '';
       return;
     }
-    const skipped = lineCount - parsedCount;
+    const skipped = Math.max(0, lineCount - parsedCount - pendingPurePlaylists);
     if (skipped > 0) {
       feedStatus.textContent = `${parsedCount} video${parsedCount > 1 ? 's' : ''} (${skipped} skipped)`;
     } else {
       feedStatus.textContent = `${parsedCount} video${parsedCount > 1 ? 's' : ''}`;
+    }
+  }
+
+  // Playlist Expansion State
+  /** @type {{ listId: string, remainingIds: string[], loadedCount: number, totalCount: number } | null} */
+  let activeExpansion = null;
+  /** @type {{ text: string, state: 'info' | 'error' } | null} */
+  let playlistNotice = null;
+  let expandingListId = null;
+  const attemptedAutoLists = new Set();
+  const dismissedOptInLists = new Set();
+
+  function renderPlaylistBar(message, { state = 'info', actions = [] } = {}) {
+    if (!playlistBar || !playlistBarText || !playlistBarActions) return;
+    if (!message) {
+      playlistBar.hidden = true;
+      playlistBar.removeAttribute('data-state');
+      playlistBarText.textContent = '';
+      playlistBarActions.innerHTML = '';
+      return;
+    }
+
+    playlistBar.hidden = false;
+    if (state === 'error') {
+      playlistBar.setAttribute('data-state', 'error');
+    } else {
+      playlistBar.removeAttribute('data-state');
+    }
+    playlistBarText.textContent = message;
+    playlistBarActions.innerHTML = '';
+
+    for (const action of actions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = action.primary ? 'btn-tool btn-tool-primary' : 'btn-tool';
+      btn.textContent = action.label;
+      btn.addEventListener('click', action.onClick);
+      playlistBarActions.appendChild(btn);
+    }
+  }
+
+  function syncPlaylistBar(playlistEntries = findPlaylistLines(txtVideoUrls.value)) {
+    if (expandingListId) {
+      renderPlaylistBar('Expanding playlist…');
+      return;
+    }
+
+    if (activeExpansion && activeExpansion.remainingIds.length > 0) {
+      const nextCount = Math.min(DEFAULT_BATCH_SIZE, activeExpansion.remainingIds.length);
+      renderPlaylistBar(
+        `Loaded ${activeExpansion.loadedCount} of ${activeExpansion.totalCount} playlist videos`,
+        {
+          actions: [
+            {
+              label: `Load next ${nextCount}`,
+              primary: true,
+              onClick: loadNextPlaylistBatch,
+            },
+            {
+              label: 'Dismiss',
+              onClick: () => {
+                activeExpansion = null;
+                syncPlaylistBar();
+              },
+            },
+          ],
+        }
+      );
+      return;
+    }
+
+    const optInEntry = playlistEntries.find(
+      (entry) =>
+        !entry.isPurePlaylist &&
+        !dismissedOptInLists.has(entry.listId) &&
+        !getUnsupportedPlaylistReason(entry.listId)
+    );
+
+    if (optInEntry) {
+      renderPlaylistBar('Playlist detected in link', {
+        actions: [
+          {
+            label: 'Expand playlist',
+            primary: true,
+            onClick: () => expandPlaylistEntry(optInEntry, { shouldAutoScroll: false }),
+          },
+          {
+            label: 'Dismiss',
+            onClick: () => {
+              dismissedOptInLists.add(optInEntry.listId);
+              syncPlaylistBar();
+            },
+          },
+        ],
+      });
+      return;
+    }
+
+    if (playlistNotice) {
+      renderPlaylistBar(playlistNotice.text, {
+        state: playlistNotice.state,
+        actions: [
+          {
+            label: 'Dismiss',
+            onClick: () => {
+              playlistNotice = null;
+              syncPlaylistBar();
+            },
+          },
+        ],
+      });
+      return;
+    }
+
+    renderPlaylistBar('');
+  }
+
+  function loadNextPlaylistBatch() {
+    if (!activeExpansion || activeExpansion.remainingIds.length === 0) return;
+
+    const nextIds = activeExpansion.remainingIds.slice(0, DEFAULT_BATCH_SIZE);
+    const remainingIds = activeExpansion.remainingIds.slice(DEFAULT_BATCH_SIZE);
+    const nextUrls = nextIds.map(buildWatchUrl);
+
+    txtVideoUrls.value = appendUrlsToText(txtVideoUrls.value, nextUrls);
+    const newLoaded = activeExpansion.loadedCount + nextIds.length;
+    const total = activeExpansion.totalCount;
+
+    if (remainingIds.length > 0) {
+      activeExpansion = {
+        ...activeExpansion,
+        remainingIds,
+        loadedCount: newLoaded,
+      };
+    } else {
+      activeExpansion = null;
+      playlistNotice = {
+        text: `Loaded all ${total} playlist videos.`,
+        state: 'info',
+      };
+    }
+
+    updateFeed(false);
+  }
+
+  async function expandPlaylistEntry(entry, { shouldAutoScroll = true } = {}) {
+    if (!entry || expandingListId) return;
+
+    const unsupportedReason = getUnsupportedPlaylistReason(entry.listId);
+    if (unsupportedReason) {
+      attemptedAutoLists.add(entry.listId);
+      playlistNotice = { text: unsupportedReason, state: 'error' };
+      syncPlaylistBar();
+      return;
+    }
+
+    attemptedAutoLists.add(entry.listId);
+    expandingListId = entry.listId;
+    playlistNotice = null;
+    syncPlaylistBar();
+
+    try {
+      const allIds = await fetchPlaylistVideoIds(entry.listId);
+      const existingIds = new Set(parseInputLines(txtVideoUrls.value).map((v) => v.id));
+      const { batchIds, remainingIds, totalCount } = slicePlaylistBatch(allIds, {
+        startVideoId: entry.videoId,
+        existingIds,
+        batchSize: DEFAULT_BATCH_SIZE,
+      });
+
+      if (batchIds.length === 0) {
+        playlistNotice = {
+          text: 'All videos from this playlist are already in your queue.',
+          state: 'info',
+        };
+      } else {
+        const batchUrls = batchIds.map(buildWatchUrl);
+        txtVideoUrls.value = replaceLineWithUrls(txtVideoUrls.value, entry.originalUrl, batchUrls);
+
+        if (remainingIds.length > 0) {
+          activeExpansion = {
+            listId: entry.listId,
+            remainingIds,
+            loadedCount: batchIds.length,
+            totalCount,
+          };
+        } else {
+          activeExpansion = null;
+          playlistNotice = {
+            text: `Loaded ${batchIds.length} video${batchIds.length > 1 ? 's' : ''} from playlist.`,
+            state: 'info',
+          };
+        }
+      }
+
+      expandingListId = null;
+      updateFeed(shouldAutoScroll);
+    } catch (error) {
+      expandingListId = null;
+      playlistNotice = {
+        text: error instanceof Error ? error.message : 'Could not expand playlist.',
+        state: 'error',
+      };
+      syncPlaylistBar();
     }
   }
 
@@ -172,10 +388,20 @@ function initApp() {
     const rawText = txtVideoUrls.value;
     const nonEmptyLines = rawText.split('\n').filter((l) => l.trim().length > 0);
     const parsedVideos = parseInputLines(rawText);
+    const playlistEntries = findPlaylistLines(rawText);
+    const pendingPurePlaylists = playlistEntries.filter(
+      (entry) => entry.isPurePlaylist && !attemptedAutoLists.has(entry.listId)
+    );
 
     saveUrls(rawText);
     reconciler.render(parsedVideos, shouldAutoScroll);
-    updateStatus(parsedVideos.length, nonEmptyLines.length);
+    updateStatus(parsedVideos.length, nonEmptyLines.length, pendingPurePlaylists.length);
+
+    if (pendingPurePlaylists.length > 0 && !expandingListId) {
+      expandPlaylistEntry(pendingPurePlaylists[0], { shouldAutoScroll });
+    } else {
+      syncPlaylistBar(playlistEntries);
+    }
   }
 
   // User-intended behavior: autofocus with instant quick-select
@@ -185,6 +411,7 @@ function initApp() {
 
   // User-intended behavior: auto-scroll to player feed on input
   txtVideoUrls.addEventListener('input', () => {
+    playlistNotice = null;
     updateFeed(true);
   });
 
@@ -194,6 +421,7 @@ function initApp() {
       try {
         const text = await navigator.clipboard.readText();
         if (text) {
+          playlistNotice = null;
           const current = txtVideoUrls.value.trim();
           txtVideoUrls.value = current ? `${current}\n${text.trim()}` : text.trim();
           updateFeed(true);
@@ -207,6 +435,10 @@ function initApp() {
   // Toolbar Actions: Clear
   if (btnClear) {
     btnClear.addEventListener('click', () => {
+      activeExpansion = null;
+      playlistNotice = null;
+      attemptedAutoLists.clear();
+      dismissedOptInLists.clear();
       txtVideoUrls.value = '';
       saveUrls('');
       updateFeed(false);

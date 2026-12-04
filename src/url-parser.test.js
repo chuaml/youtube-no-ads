@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { extractVideoId, buildMirrorUrl, parseInputLines, extractShareTargetLink, YOUTUBE_ID_REGEX } from './url-parser.js';
+import {
+  extractVideoId,
+  extractPlaylistInfo,
+  findPlaylistLines,
+  buildMirrorUrl,
+  parseInputLines,
+  extractShareTargetLink,
+  YOUTUBE_ID_REGEX,
+} from './url-parser.js';
 
 describe('extractVideoId', () => {
   const sampleId = 'dQw4w9WgXcQ';
@@ -176,10 +184,82 @@ describe('extractShareTargetLink', () => {
     expect(extractShareTargetLink({ text: 'dQw4w9WgXcQ' })).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   });
 
+  it('extracts shared YouTube playlist URLs from url or text parameters', () => {
+    expect(
+      extractShareTargetLink({ url: 'https://www.youtube.com/playlist?list=PL1234567890abcdef' })
+    ).toBe('https://www.youtube.com/playlist?list=PL1234567890abcdef');
+    expect(
+      extractShareTargetLink({ text: 'Great playlist: https://music.youtube.com/playlist?list=OLAK5uy_abc123' })
+    ).toBe('https://music.youtube.com/playlist?list=OLAK5uy_abc123');
+  });
+
   it('returns null when no YouTube link exists in params', () => {
     expect(extractShareTargetLink(null)).toBeNull();
     expect(extractShareTargetLink({})).toBeNull();
     expect(extractShareTargetLink({ url: 'https://example.com/page' })).toBeNull();
     expect(extractShareTargetLink({ text: 'Just some random text without youtube' })).toBeNull();
+  });
+});
+
+describe('extractPlaylistInfo & findPlaylistLines', () => {
+  it('detects pure playlist URLs across YouTube subdomains', () => {
+    expect(extractPlaylistInfo('https://www.youtube.com/playlist?list=PLabc_123-XYZ')).toEqual({
+      listId: 'PLabc_123-XYZ',
+      videoId: null,
+      isPurePlaylist: true,
+      originalUrl: 'https://www.youtube.com/playlist?list=PLabc_123-XYZ',
+    });
+
+    expect(extractPlaylistInfo('https://m.youtube.com/playlist?list=UU1234567890')).toEqual({
+      listId: 'UU1234567890',
+      videoId: null,
+      isPurePlaylist: true,
+      originalUrl: 'https://m.youtube.com/playlist?list=UU1234567890',
+    });
+  });
+
+  it('detects watch and short URLs with an attached list parameter', () => {
+    expect(
+      extractPlaylistInfo('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabc_123-XYZ&index=4')
+    ).toEqual({
+      listId: 'PLabc_123-XYZ',
+      videoId: 'dQw4w9WgXcQ',
+      isPurePlaylist: false,
+      originalUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLabc_123-XYZ&index=4',
+    });
+
+    expect(extractPlaylistInfo('https://youtu.be/dQw4w9WgXcQ?list=PLabc_123-XYZ')).toEqual({
+      listId: 'PLabc_123-XYZ',
+      videoId: 'dQw4w9WgXcQ',
+      isPurePlaylist: false,
+      originalUrl: 'https://youtu.be/dQw4w9WgXcQ?list=PLabc_123-XYZ',
+    });
+  });
+
+  it('returns null for non-YouTube URLs or URLs without a valid list parameter', () => {
+    expect(extractPlaylistInfo('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
+    expect(extractPlaylistInfo('https://example.com/playlist?list=PLabc_123')).toBeNull();
+    expect(extractPlaylistInfo('https://www.youtube.com/playlist?list=a')).toBeNull();
+    expect(extractPlaylistInfo('')).toBeNull();
+    expect(extractPlaylistInfo(null)).toBeNull();
+  });
+
+  it('finds unique playlist entries across multiline input', () => {
+    const raw = [
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'https://www.youtube.com/playlist?list=PLfirst_123',
+      'https://www.youtube.com/watch?v=jNQXAC9IVRw&list=PLfirst_123',
+      'https://www.youtube.com/watch?v=9bZkp7q19f0&list=PLsecond_456',
+    ].join('\n');
+
+    const entries = findPlaylistLines(raw);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({ lineIndex: 1, listId: 'PLfirst_123', isPurePlaylist: true });
+    expect(entries[1]).toMatchObject({
+      lineIndex: 3,
+      listId: 'PLsecond_456',
+      videoId: '9bZkp7q19f0',
+      isPurePlaylist: false,
+    });
   });
 });
