@@ -734,11 +734,6 @@
     border-color: var(--success);
   }
 
-  .card-btn-remove:hover:not(:disabled) {
-    color: var(--accent);
-    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
-  }
-
   /* Native 16:9 aspect-ratio player container (zero CLS) */
   .iframe-wrapper {
     position: relative;
@@ -808,23 +803,6 @@
     background-color: var(--bg-subtle);
     padding: 0.45rem 0.9rem;
     border-radius: var(--radius-sm);
-  }
-
-  .btn-action.btn-sample {
-    margin-block-start: 0.35rem;
-    background-color: var(--accent);
-    color: var(--accent-contrast);
-    border: 0;
-    border-radius: var(--radius-sm);
-    font-weight: 600;
-    font-size: 0.92rem;
-    padding: 0.6rem 1.2rem;
-    cursor: pointer;
-    transition: background-color 0.15s ease;
-
-    &:hover:not(:disabled) {
-      background-color: var(--accent-hover);
-    }
   }
 
   /* ========================================================================
@@ -926,11 +904,6 @@
     .empty-state-desc,
     .empty-state-examples {
       font-size: 1.1rem;
-    }
-
-    .btn-action.btn-sample {
-      font-size: 1.15rem;
-      padding: 0.8rem 1.5rem;
     }
   }
 

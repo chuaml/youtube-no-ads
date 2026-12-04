@@ -16,12 +16,6 @@ import {
   fetchPlaylistVideoIds,
 } from './playlist-expander.js';
 
-const SAMPLE_VIDEOS = [
-  'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-  'https://www.youtube.com/watch?v=jNQXAC9IVRw',
-  'https://www.youtube.com/watch?v=9bZkp7q19f0',
-].join('\n');
-
 /**
  * Registers the PWA Service Worker for caching and offline capabilities.
  */
@@ -43,7 +37,6 @@ function initApp() {
   const videoContainer = document.getElementById('video-container');
   const btnPaste = document.getElementById('btnPaste');
   const btnClear = document.getElementById('btnClear');
-  const btnSample = document.getElementById('btnSample');
   const feedStatus = document.getElementById('feedStatus');
   const playlistBar = document.getElementById('playlistBar');
   const playlistBarText = document.getElementById('playlistBarText');
@@ -365,23 +358,7 @@ function initApp() {
   }
 
   // Feed Reconciler instance
-  const reconciler = new FeedReconciler(videoContainer, {
-    onRemove: (idToRemove) => {
-      // Remove line with this ID from textarea
-      const lines = txtVideoUrls.value.split('\n');
-      const filtered = lines.filter((line) => {
-        return !line.includes(idToRemove);
-      });
-      txtVideoUrls.value = filtered.join('\n');
-      saveUrls(txtVideoUrls.value);
-      updateFeed(false);
-    },
-    onLoadSample: () => {
-      txtVideoUrls.value = SAMPLE_VIDEOS;
-      saveUrls(txtVideoUrls.value);
-      updateFeed(true);
-    },
-  });
+  const reconciler = new FeedReconciler(videoContainer);
 
   // Updates feed and status from current textarea content
   function updateFeed(shouldAutoScroll = true) {
@@ -443,15 +420,6 @@ function initApp() {
       saveUrls('');
       updateFeed(false);
       txtVideoUrls.focus();
-    });
-  }
-
-  // Toolbar Actions: Sample
-  if (btnSample) {
-    btnSample.addEventListener('click', () => {
-      txtVideoUrls.value = SAMPLE_VIDEOS;
-      saveUrls(txtVideoUrls.value);
-      updateFeed(true);
     });
   }
 

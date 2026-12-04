@@ -22,24 +22,18 @@ describe('feed-reconciler', () => {
   });
 
   describe('createEmptyState', () => {
-    it('renders empty state card and invokes onSampleClick when sample button is clicked', () => {
-      const onSampleClick = vi.fn();
-      const el = createEmptyState(onSampleClick);
+    it('renders empty state card without sample button', () => {
+      const el = createEmptyState();
 
       expect(el.className).toBe('empty-state-card');
-      const btn = el.querySelector('button.btn-sample');
-      expect(btn).not.toBeNull();
-
-      btn.click();
-      expect(onSampleClick).toHaveBeenCalledTimes(1);
+      expect(el.querySelector('button.btn-sample')).toBeNull();
     });
   });
 
   describe('createVideoCard', () => {
-    it('renders mirror link, eager iframe with expected attributes, and handles remove click', () => {
-      const onRemove = vi.fn();
+    it('renders mirror link and eager iframe without open-in-new-tab or remove buttons', () => {
       const video = sampleVideo('dQw4w9WgXcQ', '90s');
-      const card = createVideoCard(video, onRemove);
+      const card = createVideoCard(video);
 
       expect(card.dataset.videoId).toBe('dQw4w9WgXcQ');
 
@@ -55,9 +49,8 @@ describe('feed-reconciler', () => {
       expect(iframe.getAttribute('allowfullscreen')).toBe('true');
       expect(iframe.getAttribute('loading')).toBeNull();
 
-      const removeBtn = card.querySelector('.card-btn-remove');
-      removeBtn.click();
-      expect(onRemove).toHaveBeenCalledWith('dQw4w9WgXcQ');
+      expect(card.querySelector('[title="Open in new tab"]')).toBeNull();
+      expect(card.querySelector('.card-btn-remove')).toBeNull();
     });
 
     it('copies mirror URL and resets copied state after timeout', async () => {
@@ -69,7 +62,7 @@ describe('feed-reconciler', () => {
       });
 
       const video = sampleVideo('dQw4w9WgXcQ');
-      const card = createVideoCard(video, vi.fn());
+      const card = createVideoCard(video);
       const copyBtn = card.querySelector('button[aria-label="Copy mirror link"]');
 
       copyBtn.click();
@@ -89,7 +82,7 @@ describe('feed-reconciler', () => {
         configurable: true,
       });
 
-      const card = createVideoCard(sampleVideo('dQw4w9WgXcQ'), vi.fn());
+      const card = createVideoCard(sampleVideo('dQw4w9WgXcQ'));
       const copyBtn = card.querySelector('button[aria-label="Copy mirror link"]');
 
       copyBtn.click();
@@ -102,10 +95,7 @@ describe('feed-reconciler', () => {
 
   describe('FeedReconciler', () => {
     it('renders empty state when given an empty list and clears it once videos arrive', () => {
-      const reconciler = new FeedReconciler(container, {
-        onRemove: vi.fn(),
-        onLoadSample: vi.fn(),
-      });
+      const reconciler = new FeedReconciler(container);
 
       reconciler.render([], false);
       expect(container.querySelector('.empty-state-card')).not.toBeNull();
@@ -117,10 +107,7 @@ describe('feed-reconciler', () => {
     });
 
     it('preserves existing card and iframe DOM nodes when adding, reordering, or removing videos', () => {
-      const reconciler = new FeedReconciler(container, {
-        onRemove: vi.fn(),
-        onLoadSample: vi.fn(),
-      });
+      const reconciler = new FeedReconciler(container);
 
       const v1 = sampleVideo('dQw4w9WgXcQ');
       const v2 = sampleVideo('jNQXAC9IVRw');
@@ -162,10 +149,7 @@ describe('feed-reconciler', () => {
     });
 
     it('skips moving unchanged cards and uses moveBefore when supported during reorder', () => {
-      const reconciler = new FeedReconciler(container, {
-        onRemove: vi.fn(),
-        onLoadSample: vi.fn(),
-      });
+      const reconciler = new FeedReconciler(container);
 
       const v1 = sampleVideo('dQw4w9WgXcQ');
       const v2 = sampleVideo('jNQXAC9IVRw');
@@ -208,10 +192,7 @@ describe('feed-reconciler', () => {
       const scrollIntoView = vi.fn();
       Element.prototype.scrollIntoView = scrollIntoView;
 
-      const reconciler = new FeedReconciler(container, {
-        onRemove: vi.fn(),
-        onLoadSample: vi.fn(),
-      });
+      const reconciler = new FeedReconciler(container);
 
       reconciler.render([sampleVideo('dQw4w9WgXcQ')], false);
       expect(scrollIntoView).not.toHaveBeenCalled();
