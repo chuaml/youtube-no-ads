@@ -139,20 +139,69 @@ describe('feed-reconciler', () => {
         '9bZkp7q19f0',
         'dQw4w9WgXcQ',
       ]);
+      expect(cardsAfterReorder.map((c) => c.querySelector('.video-index')?.textContent)).toEqual([
+        '#1',
+        '#2',
+        '#3',
+      ]);
       expect(cardsAfterReorder[0]).toBe(card2);
       expect(cardsAfterReorder[2]).toBe(card1);
       expect(cardsAfterReorder[2].querySelector('iframe')).toBe(iframe1);
 
-      // Remove v2: card1 must still be preserved
+      // Remove v2: card1 must still be preserved with updated #1 index
       reconciler.render([v1], false);
       const remaining = container.querySelectorAll('.video-card');
       expect(remaining).toHaveLength(1);
       expect(remaining[0]).toBe(card1);
+      expect(remaining[0].querySelector('.video-index')?.textContent).toBe('#1');
 
       // Clear all: returns to empty state
       reconciler.render([], false);
       expect(container.querySelector('.empty-state-card')).not.toBeNull();
       expect(reconciler.cardsMap.size).toBe(0);
+    });
+
+    it('skips moving unchanged cards and uses moveBefore when supported during reorder', () => {
+      const reconciler = new FeedReconciler(container, {
+        onRemove: vi.fn(),
+        onLoadSample: vi.fn(),
+      });
+
+      const v1 = sampleVideo('dQw4w9WgXcQ');
+      const v2 = sampleVideo('jNQXAC9IVRw');
+      const v3 = sampleVideo('9bZkp7q19f0');
+
+      reconciler.render([v1, v2], false);
+
+      const insertSpy = vi.spyOn(container, 'insertBefore');
+      // Appending v3 should only insert v3 and never re-insert v1 or v2
+      reconciler.render([v1, v2, v3], false);
+      expect(insertSpy).toHaveBeenCalledTimes(1);
+      expect(insertSpy.mock.calls[0][0].dataset.videoId).toBe('9bZkp7q19f0');
+
+      // Stub moveBefore on Element.prototype to verify atomic move path
+      const originalMoveBefore = Object.getOwnPropertyDescriptor(Element.prototype, 'moveBefore');
+      const moveBeforeSpy = vi.fn((node, refNode) => container.insertBefore(node, refNode));
+      Object.defineProperty(Element.prototype, 'moveBefore', {
+        value: moveBeforeSpy,
+        configurable: true,
+        writable: true,
+      });
+
+      try {
+        reconciler.render([v3, v1, v2], false);
+        expect(moveBeforeSpy).toHaveBeenCalled();
+        const orderedIds = Array.from(container.querySelectorAll('.video-card')).map(
+          (c) => c.dataset.videoId
+        );
+        expect(orderedIds).toEqual(['9bZkp7q19f0', 'dQw4w9WgXcQ', 'jNQXAC9IVRw']);
+      } finally {
+        if (originalMoveBefore) {
+          Object.defineProperty(Element.prototype, 'moveBefore', originalMoveBefore);
+        } else {
+          delete Element.prototype.moveBefore;
+        }
+      }
     });
 
     it('scrolls to the first iframe only when shouldAutoScroll is true', () => {

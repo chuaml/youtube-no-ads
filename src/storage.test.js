@@ -57,12 +57,21 @@ describe('storage', () => {
       expect(loadSavedTheme()).toBe('auto');
     });
 
-    it('saves and loads theme preferences', () => {
+    it('saves explicit themes and removes stored override when saving auto', () => {
       saveTheme('dark');
       expect(loadSavedTheme()).toBe('dark');
 
       saveTheme('light');
       expect(loadSavedTheme()).toBe('light');
+
+      saveTheme('auto');
+      expect(loadSavedTheme()).toBe('auto');
+      expect(localStorage.getItem('youtube_no_ads_theme')).toBeNull();
+    });
+
+    it('falls back to auto for unexpected stored theme values', () => {
+      localStorage.setItem('youtube_no_ads_theme', 'sepia');
+      expect(loadSavedTheme()).toBe('auto');
     });
 
     it('falls back gracefully when localStorage throws', () => {

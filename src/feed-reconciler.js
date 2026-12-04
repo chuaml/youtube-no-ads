@@ -11,7 +11,9 @@
 function createSvg(svgHtml) {
   const t = document.createElement('template');
   t.innerHTML = svgHtml.trim();
-  return t.content.firstElementChild;
+  const svg = t.content.firstElementChild;
+  if (svg) svg.setAttribute('aria-hidden', 'true');
+  return svg;
 }
 
 const ICONS = {
@@ -31,7 +33,7 @@ export function createEmptyState(onSampleClick) {
   const empty = document.createElement('div');
   empty.className = 'empty-state-card';
   empty.innerHTML = `
-    <div class="empty-state-icon">📺</div>
+    <div class="empty-state-icon" aria-hidden="true">📺</div>
     <h3 class="empty-state-title">No videos loaded yet</h3>
     <p class="empty-state-desc">Paste YouTube URLs into the box above (one per line) to load your ad-free player feed.</p>
     <div class="empty-state-examples">
@@ -55,7 +57,7 @@ export function createEmptyState(onSampleClick) {
  * @returns {HTMLElement}
  */
 export function createVideoCard(video, onRemove) {
-  const card = document.createElement('div');
+  const card = document.createElement('article');
   card.className = 'video-card';
   card.dataset.videoId = video.id;
 
@@ -63,17 +65,28 @@ export function createVideoCard(video, onRemove) {
   const header = document.createElement('div');
   header.className = 'video-card-header';
 
-  // Left side: Link to mirror
+  // Left side: Queue index + Link to mirror
+  const info = document.createElement('div');
+  info.className = 'video-card-info';
+
+  const indexBadge = document.createElement('span');
+  indexBadge.className = 'video-index';
+  indexBadge.setAttribute('aria-hidden', 'true');
+  info.appendChild(indexBadge);
+
   const link = document.createElement('a');
   link.className = 'video-link';
   link.setAttribute('href', video.mirrorUrl);
   link.setAttribute('target', '_blank');
   link.setAttribute('rel', 'noopener noreferrer');
   link.appendChild(createSvg(ICONS.link));
-  
-  const linkLabel = document.createTextNode(` yout-ube.com/watch?v=${video.id}${video.timestamp ? ` (t=${video.timestamp})` : ''}`);
+
+  const linkLabel = document.createTextNode(
+    ` yout-ube.com/watch?v=${video.id}${video.timestamp ? ` (t=${video.timestamp})` : ''}`
+  );
   link.appendChild(linkLabel);
-  header.appendChild(link);
+  info.appendChild(link);
+  header.appendChild(info);
 
   // Right side: Action controls
   const actions = document.createElement('div');
@@ -201,14 +214,38 @@ export class FeedReconciler {
     }
 
     // 2. Add new cards or reposition existing cards in specified order
-    videos.forEach((video) => {
+    const supportsMoveBefore =
+      typeof Element !== 'undefined' &&
+      'moveBefore' in Element.prototype &&
+      typeof this.container.moveBefore === 'function';
+
+    videos.forEach((video, index) => {
       let card = this.cardsMap.get(video.id);
-      if (!card) {
+      const isNew = !card;
+      if (isNew) {
         card = createVideoCard(video, this.callbacks.onRemove);
         this.cardsMap.set(video.id, card);
       }
-      // Re-appending existing element moves it to match the ordered sequence without reloading
-      this.container.appendChild(card);
+
+      // Update queue index badge
+      const indexBadge = card.querySelector('.video-index');
+      if (indexBadge) {
+        indexBadge.textContent = `#${index + 1}`;
+      }
+      card.dataset.index = String(index + 1);
+
+      // Skip DOM mutation if card is already at the exact target position
+      const currentChildAtIndex = this.container.children[index] || null;
+      if (currentChildAtIndex === card) {
+        return;
+      }
+
+      if (!isNew && card.parentNode === this.container && supportsMoveBefore) {
+        // Atomic move preserves active <iframe> playback state without reloading
+        this.container.moveBefore(card, currentChildAtIndex);
+      } else {
+        this.container.insertBefore(card, currentChildAtIndex);
+      }
     });
 
     // 3. Intended behavior: scroll to first player feed

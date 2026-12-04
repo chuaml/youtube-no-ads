@@ -3,7 +3,7 @@
  */
 
 const STORAGE_KEY = 'txtVideoUrls';
-const THEME_KEY = 'youtube_no_ads_theme';
+export const THEME_KEY = 'youtube_no_ads_theme';
 
 /**
  * Loads saved URL text from localStorage.
@@ -40,19 +40,24 @@ export function saveUrls(text) {
  */
 export function loadSavedTheme() {
   try {
-    return localStorage.getItem(THEME_KEY) || 'auto';
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === 'dark' || saved === 'light' ? saved : 'auto';
   } catch {
     return 'auto';
   }
 }
 
 /**
- * Saves theme preference.
+ * Saves theme preference. Removes stored override when returning to 'auto' (system default).
  * @param {'auto' | 'dark' | 'light'} theme
  */
 export function saveTheme(theme) {
   try {
-    localStorage.setItem(THEME_KEY, theme);
+    if (theme === 'dark' || theme === 'light') {
+      localStorage.setItem(THEME_KEY, theme);
+    } else {
+      localStorage.removeItem(THEME_KEY);
+    }
   } catch {
     // Ignore errors
   }

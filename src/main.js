@@ -4,7 +4,7 @@
 
 import { parseInputLines, extractShareTargetLink } from './url-parser.js';
 import { FeedReconciler } from './feed-reconciler.js';
-import { loadSavedUrls, saveUrls, loadSavedTheme, saveTheme } from './storage.js';
+import { THEME_KEY, loadSavedUrls, saveUrls, loadSavedTheme, saveTheme } from './storage.js';
 import { detectDeviceMode, detectDisplayMode, getDeviceModeBadgeInfo } from './device-mode.js';
 
 const SAMPLE_VIDEOS = [
@@ -64,22 +64,58 @@ function initApp() {
   updateDeviceModeIndicator();
   window.addEventListener('resize', updateDeviceModeIndicator, { passive: true });
 
-  // Initialize Theme
-  let currentTheme = loadSavedTheme();
-  applyTheme(currentTheme);
+  // Fallback auto-hide for sticky top bar where CSS scroll-state queries aren't supported
+  const topBar = document.querySelector('.top-bar');
+  if (topBar && (typeof CSS === 'undefined' || !CSS.supports('container-type', 'scroll-state'))) {
+    let lastScrollY = window.scrollY;
+    window.addEventListener(
+      'scroll',
+      () => {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const y = Math.max(0, Math.min(window.scrollY, maxScroll));
+        if (y === lastScrollY) return;
+        topBar.classList.toggle('is-hidden', y > lastScrollY && y > topBar.offsetHeight);
+        lastScrollY = y;
+      },
+      { passive: true }
+    );
+  }
 
-  function applyTheme(theme) {
-    currentTheme = theme;
-    saveTheme(theme);
-    if (theme === 'dark') {
+  // Initialize Theme (<meta name="color-scheme"> + data-theme fallback + cross-tab sync)
+  const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+  let currentTheme = loadSavedTheme();
+  applyTheme(currentTheme, { persist: false });
+
+  function applyTheme(theme, { persist = true } = {}) {
+    currentTheme = theme === 'dark' || theme === 'light' ? theme : 'auto';
+    if (persist) {
+      saveTheme(currentTheme);
+    }
+
+    if (currentTheme === 'dark') {
+      if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'dark');
       document.documentElement.setAttribute('data-theme', 'dark');
       if (themeIcon) themeIcon.textContent = '🌙';
-    } else if (theme === 'light') {
+      if (btnThemeToggle) {
+        btnThemeToggle.setAttribute('title', 'Theme: Dark (click to switch to Light)');
+        btnThemeToggle.setAttribute('aria-label', 'Theme: Dark');
+      }
+    } else if (currentTheme === 'light') {
+      if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'light');
       document.documentElement.setAttribute('data-theme', 'light');
       if (themeIcon) themeIcon.textContent = '☀️';
+      if (btnThemeToggle) {
+        btnThemeToggle.setAttribute('title', 'Theme: Light (click to switch to Auto)');
+        btnThemeToggle.setAttribute('aria-label', 'Theme: Light');
+      }
     } else {
+      if (colorSchemeMeta) colorSchemeMeta.setAttribute('content', 'light dark');
       document.documentElement.removeAttribute('data-theme');
       if (themeIcon) themeIcon.textContent = '🌓';
+      if (btnThemeToggle) {
+        btnThemeToggle.setAttribute('title', 'Theme: Auto (click to switch to Dark)');
+        btnThemeToggle.setAttribute('aria-label', 'Theme: Auto');
+      }
     }
   }
 
@@ -90,6 +126,12 @@ function initApp() {
       applyTheme(themes[nextIndex]);
     });
   }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === THEME_KEY) {
+      applyTheme(loadSavedTheme(), { persist: false });
+    }
+  });
 
   // Update Status Badge
   function updateStatus(parsedCount, lineCount) {
