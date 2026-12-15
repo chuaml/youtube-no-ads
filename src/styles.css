@@ -220,7 +220,7 @@
     --radius-md: 12px;
     --radius-lg: 16px;
     --target-size: 24px;
-    --top-bar-height: 4rem;
+    --sticky-banner-height: 4.75rem;
 
     accent-color: var(--accent);
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -238,10 +238,9 @@
    ========================================================================== */
 @layer base {
   html {
-    container-type: scroll-state;
     font-size: 16px;
     line-height: 1.5;
-    scroll-padding-top: calc(var(--top-bar-height) + 0.75rem + env(safe-area-inset-top, 0px));
+    scroll-padding-top: calc(var(--sticky-banner-height) + 0.75rem + env(safe-area-inset-top, 0px));
   }
 
   body {
@@ -282,15 +281,11 @@
    4. Components
    ========================================================================== */
 @layer components {
-  /* --- Compact Sticky Top Bar --- */
+  /* --- Top Bar --- */
   .top-bar {
-    position: sticky;
-    top: 0;
-    z-index: 10;
     background-color: var(--bg-bar);
     border-block-end: 1px solid var(--border);
     padding-block-start: env(safe-area-inset-top, 0px);
-    transition: transform 0.22s ease;
   }
 
   .top-bar-inner {
@@ -328,22 +323,15 @@
     min-inline-size: 0;
   }
 
-  /* Auto-hide top bar on scroll down (CSS scroll-state + JS fallback) */
-  @container scroll-state((scrolled: bottom) and (scrollable: top)) {
-    .top-bar {
-      transform: translateY(-100%);
-    }
+  /* --- Prominent Sticky Non-Button Device Mode Status Banner --- */
+  .device-mode-sticky {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    container-type: scroll-state;
+    container-name: device-mode-banner;
   }
 
-  .top-bar.is-hidden:not(:focus-within) {
-    transform: translateY(-100%);
-  }
-
-  .top-bar:focus-within {
-    transform: none;
-  }
-
-  /* --- Prominent Non-Button Device Mode Status Banner --- */
   .device-mode-banner {
     inline-size: 100%;
     display: flex;
@@ -355,6 +343,15 @@
     background-color: var(--bg-subtle);
     color: var(--text);
     user-select: none;
+    transition: box-shadow 0.2s ease, border-radius 0.2s ease;
+  }
+
+  @container device-mode-banner scroll-state(stuck: top) {
+    .device-mode-banner {
+      box-shadow: 0 6px 20px -4px var(--shadow);
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+    }
   }
 
   .device-mode-icon {
@@ -813,7 +810,7 @@
   @media (pointer: coarse) and (min-width: 768px) {
     :root {
       --target-size: 52px;
-      --top-bar-height: 5.25rem;
+      --sticky-banner-height: 6.5rem;
     }
 
     .top-bar-inner {
@@ -968,7 +965,7 @@
    ========================================================================== */
 @layer utilities {
   @media (prefers-reduced-motion: reduce) {
-    .top-bar,
+    .device-mode-banner,
     .composer-chevron,
     .theme-toggle-btn,
     .btn-tool,

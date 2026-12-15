@@ -69,23 +69,6 @@ function initApp() {
   updateDeviceModeIndicator();
   window.addEventListener('resize', updateDeviceModeIndicator, { passive: true });
 
-  // Fallback auto-hide for sticky top bar where CSS scroll-state queries aren't supported
-  const topBar = document.querySelector('.top-bar');
-  if (topBar && (typeof CSS === 'undefined' || !CSS.supports('container-type', 'scroll-state'))) {
-    let lastScrollY = window.scrollY;
-    window.addEventListener(
-      'scroll',
-      () => {
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const y = Math.max(0, Math.min(window.scrollY, maxScroll));
-        if (y === lastScrollY) return;
-        topBar.classList.toggle('is-hidden', y > lastScrollY && y > topBar.offsetHeight);
-        lastScrollY = y;
-      },
-      { passive: true }
-    );
-  }
-
   // Initialize Theme (<meta name="color-scheme"> + data-theme fallback + cross-tab sync)
   const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
   let currentTheme = loadSavedTheme();
