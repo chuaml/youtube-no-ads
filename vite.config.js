@@ -6,6 +6,10 @@ export default defineConfig({
     build: {
         rolldownOptions: {
             // https://rolldown.rs/reference/InputOptions
+            input: {
+                main: 'index.html',
+                saved: 'saved.html',
+            },
             output: {
                 minify: {
                     compress: {

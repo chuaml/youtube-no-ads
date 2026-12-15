@@ -6,6 +6,7 @@ import { parseInputLines, findPlaylistLines, extractShareTargetLink } from './ur
 import { FeedReconciler } from './feed-reconciler.js';
 import { THEME_KEY, loadSavedUrls, saveUrls, loadSavedTheme, saveTheme } from './storage.js';
 import { detectDeviceMode, detectDisplayMode, getDeviceModeBadgeInfo } from './device-mode.js';
+import { initSaveQueueDialog } from './save-queue-dialog.js';
 import {
   DEFAULT_BATCH_SIZE,
   getUnsupportedPlaylistReason,
@@ -425,6 +426,18 @@ function initApp() {
     }
     return false;
   }
+
+  // Initialize compact Save Queue prompt & top-bar Saved Lists count badge
+  initSaveQueueDialog({
+    getQueueText: () => txtVideoUrls.value,
+    onSaved: (created) => {
+      playlistNotice = {
+        text: `Saved "${created.name}" (${created.urls.length} ${created.urls.length === 1 ? 'link' : 'links'}).`,
+        state: 'info',
+      };
+      syncPlaylistBar();
+    },
+  });
 
   // Initial Load: check Web Share Target first, then localStorage
   const saved = loadSavedUrls();

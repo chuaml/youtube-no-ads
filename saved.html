@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Saved Lists · YouTube No Ads</title>
+    <meta name="description" content="Manage your saved YouTube video lists offline.">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        try {
+            var savedTheme = localStorage.getItem('youtube_no_ads_theme');
+            if (savedTheme === 'dark' || savedTheme === 'light') {
+                document.querySelector('meta[name="color-scheme"]').content = savedTheme;
+                document.documentElement.setAttribute('data-theme', savedTheme);
+            }
+        } catch (e) {}
+    </script>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f9" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181a20" />
+    <link rel="icon" type="image/png" href="./icons/manifest-icon-192.maskable.png" />
+    <link rel="apple-touch-icon" href="./icons/manifest-icon-192.maskable.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="stylesheet" href="./src/styles.css" />
+    <script type="module" src="./src/saved-page.js"></script>
+</head>
+
+<body>
+    <header class="top-bar">
+        <div class="top-bar-inner">
+            <div class="top-bar-brand saved-page-brand">
+                <a href="./" class="back-link-btn" aria-label="Back to player">← Player</a>
+                <h1 class="app-title">Saved Lists</h1>
+            </div>
+            <div class="top-bar-controls">
+                <button id="btnThemeToggle" class="theme-toggle-btn" title="Toggle theme (Auto / Dark / Light)" aria-label="Toggle theme">
+                    <span id="themeIcon" aria-hidden="true">🌓</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main saved-page-main">
+        <div class="device-mode-sticky">
+            <div id="deviceModeBadge" class="device-mode-banner" aria-label="Device mode">
+                <span id="deviceModeIcon" class="device-mode-icon" aria-hidden="true"></span>
+                <span class="device-mode-copy">
+                    <span class="device-mode-eyebrow" aria-hidden="true">Current View</span>
+                    <span id="deviceModeLabel" class="device-mode-label"></span>
+                </span>
+            </div>
+        </div>
+
+        <p id="savedPageNotice" class="saved-page-notice" role="status" aria-live="polite" hidden></p>
+
+        <section id="savedControls" class="saved-controls-bar" aria-label="Filter and sort saved lists" hidden>
+            <label for="txtSavedSearch" class="visually-hidden">Search saved lists</label>
+            <input id="txtSavedSearch" class="saved-input saved-search-input" type="search" placeholder="Search saved lists or links..." autocomplete="off" />
+            <label for="selSavedSort" class="visually-hidden">Sort saved lists</label>
+            <select id="selSavedSort" class="saved-select">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="name">Name (A–Z)</option>
+            </select>
+        </section>
+
+        <section aria-label="Saved lists">
+            <ul id="savedListsItems" class="saved-lists-items"></ul>
+            <div id="savedListsEmpty" class="empty-state-card" hidden>
+                <div class="empty-state-icon" aria-hidden="true">📑</div>
+                <h2 id="savedListsEmptyTitle" class="empty-state-title">No saved lists yet</h2>
+                <p id="savedListsEmptyDesc" class="empty-state-desc">Add links to the Video Queue on the player page and tap Save to store a list here.</p>
+                <a href="./" class="btn-tool btn-tool-primary saved-empty-cta">Back to Player</a>
+            </div>
+        </section>
+
+        <details id="savedBackupPanel" class="saved-backup-panel">
+            <summary class="saved-backup-summary">Export / Import JSON backup</summary>
+            <div class="saved-backup-body">
+                <div class="saved-backup-block">
+                    <div class="saved-backup-row">
+                        <label for="txtExportJson" class="saved-backup-label">Export (copy JSON)</label>
+                        <button id="btnCopyExportJson" type="button" class="btn-tool saved-backup-btn">Copy JSON</button>
+                    </div>
+                    <textarea id="txtExportJson" class="saved-json-textarea" rows="4" readonly spellcheck="false"></textarea>
+                </div>
+                <form id="savedImportForm" class="saved-backup-block">
+                    <label for="txtImportJson" class="saved-backup-label">Import (paste JSON to merge safely)</label>
+                    <textarea id="txtImportJson" class="saved-json-textarea" rows="4" placeholder="Paste exported JSON here..." spellcheck="false"></textarea>
+                    <div class="saved-backup-row">
+                        <button id="btnImportJson" type="submit" class="btn-tool btn-tool-primary saved-backup-btn">Import &amp; Merge</button>
+                        <span id="savedImportStatus" class="saved-import-status" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+            </div>
+        </details>
+    </main>
+</body>
+
+</html>

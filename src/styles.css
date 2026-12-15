@@ -20,7 +20,14 @@
   span,
   a,
   button,
-  textarea {
+  textarea,
+  dialog,
+  form,
+  input,
+  select,
+  label,
+  ul,
+  li {
     box-sizing: border-box;
   }
 
@@ -33,7 +40,9 @@
   }
 
   button,
-  textarea {
+  textarea,
+  input,
+  select {
     font: inherit;
     color: inherit;
   }
@@ -266,12 +275,12 @@
     overflow-wrap: anywhere;
   }
 
-  :where(button, summary, a, textarea):focus-visible {
+  :where(button, summary, a, textarea, input, select):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 
-  :where(button, .card-btn) {
+  :where(button, .card-btn, .saved-lists-btn, .back-link-btn) {
     min-block-size: var(--target-size);
     min-inline-size: var(--target-size);
   }
@@ -396,7 +405,54 @@
     color: var(--desktop-badge);
   }
 
-  /* --- Theme Toggle Button --- */
+  /* --- Top Bar Action Buttons --- */
+  .saved-lists-btn,
+  .back-link-btn {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    color: var(--text);
+    padding: 0.4rem 0.85rem;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+  }
+
+  .saved-page-brand {
+    gap: 0.75rem;
+  }
+
+  .saved-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1.25rem;
+    padding: 0.1rem 0.38rem;
+    border-radius: 9999px;
+    background-color: var(--accent);
+    color: var(--accent-contrast);
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   .theme-toggle-btn {
     background-color: var(--bg-subtle);
     border: 1px solid var(--border);
@@ -802,6 +858,496 @@
     border-radius: var(--radius-sm);
   }
 
+  /* --- Compact Save Video Queue Modal Prompt (index.html) --- */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(0 0 0 / 0);
+    transition-property: background-color, display, overlay;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+  }
+
+  .save-dialog {
+    margin: auto;
+    padding: 0;
+    inline-size: min(94vw, 480px);
+    max-inline-size: 94vw;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-surface);
+    color: var(--text);
+    box-shadow: 0 20px 50px -12px rgb(0 0 0 / 0.45);
+    overflow: hidden;
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+
+  .save-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .save-dialog[open]:where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(0) scale(1);
+
+      @starting-style {
+        transform: translateY(12px) scale(0.98);
+      }
+    }
+
+    &::backdrop {
+      background-color: rgb(0 0 0 / 0.55);
+
+      @starting-style {
+        background-color: rgb(0 0 0 / 0);
+      }
+    }
+  }
+
+  .save-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1.2rem;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .save-dialog-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .save-dialog-close {
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 0.45rem 0.7rem;
+    line-height: 1;
+  }
+
+  .save-dialog-body {
+    padding: 1.15rem 1.2rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .save-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .save-field-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .save-name-input {
+    inline-size: 100%;
+  }
+
+  .save-queue-hint {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+
+    &[data-state="error"] {
+      color: var(--accent);
+      font-weight: 600;
+    }
+  }
+
+  .save-dialog-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-block-start: 0.25rem;
+  }
+
+  .save-action-btn {
+    min-block-size: 48px;
+    padding: 0.65rem 1rem;
+    font-size: 0.95rem;
+  }
+
+  /* --- Dedicated Saved Lists Page (saved.html) --- */
+  .saved-page-main {
+    gap: 1.25rem;
+  }
+
+  .saved-page-notice {
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text);
+
+    &[hidden] {
+      display: none;
+    }
+
+    &[data-state="error"] {
+      background-color: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
+      border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    }
+  }
+
+  .saved-input,
+  .saved-select {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-size: 0.95rem;
+    padding: 0.65rem 0.9rem;
+    min-block-size: 48px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+      outline: none;
+    }
+  }
+
+  .saved-controls-bar {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .saved-search-input {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+  }
+
+  .saved-select {
+    flex: 0 1 13rem;
+    cursor: pointer;
+  }
+
+  .saved-lists-items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .saved-empty-cta {
+    margin-block-start: 0.5rem;
+    text-decoration: none;
+    min-block-size: 48px;
+    padding: 0.65rem 1.25rem;
+  }
+
+  .saved-list-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.15rem;
+    box-shadow: 0 4px 14px -4px var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 0.95rem;
+  }
+
+  .saved-list-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .saved-list-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .saved-list-name {
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .saved-list-count {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background-color: var(--bg-subtle);
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    white-space: nowrap;
+  }
+
+  .saved-list-meta {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .saved-load-btn {
+    inline-size: 100%;
+    min-block-size: 48px;
+    padding: 0.7rem 1.15rem;
+    font-size: 0.98rem;
+  }
+
+  .saved-rename-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .saved-rename-input {
+    inline-size: 100%;
+  }
+
+  .saved-rename-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .saved-confirm-strip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.95rem 1rem;
+    border-radius: var(--radius-md);
+    background-color: color-mix(in srgb, var(--accent) 10%, var(--bg-canvas));
+    border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  }
+
+  .saved-confirm-message {
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .saved-confirm-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+  }
+
+  .saved-confirm-btn {
+    min-block-size: 48px;
+    padding: 0.65rem 1rem;
+    font-size: 0.94rem;
+  }
+
+  .saved-list-details {
+    border-block-start: 1px solid var(--border);
+    padding-block-start: 0.85rem;
+  }
+
+  .saved-list-details-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 48px;
+    padding: 0.6rem 1rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text);
+    user-select: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+  }
+
+  .saved-list-details-body {
+    margin-block-start: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .saved-manage-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.85rem;
+  }
+
+  .saved-action-btn {
+    min-block-size: 48px;
+    padding: 0.65rem 1rem;
+    font-size: 0.92rem;
+  }
+
+  .saved-delete-btn {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+
+    &:hover:not(:disabled) {
+      background-color: color-mix(in srgb, var(--accent) 14%, var(--bg-surface));
+      border-color: var(--accent);
+    }
+  }
+
+  .saved-url-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .saved-url-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border);
+  }
+
+  .saved-url-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .saved-url-text {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    min-inline-size: 0;
+    flex: 1 1 14rem;
+  }
+
+  .saved-url-remove {
+    min-block-size: 44px;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.86rem;
+    flex-shrink: 0;
+  }
+
+  .saved-backup-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.15rem;
+  }
+
+  .saved-backup-summary {
+    cursor: pointer;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text);
+    user-select: none;
+    min-block-size: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .saved-backup-body {
+    margin-block-start: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .saved-backup-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .saved-backup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .saved-backup-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .saved-backup-btn {
+    min-block-size: 48px;
+    padding: 0.65rem 1.1rem;
+    font-size: 0.92rem;
+  }
+
+  .saved-json-textarea {
+    width: 100%;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    padding: 0.7rem 0.85rem;
+    resize: vertical;
+  }
+
+  .saved-import-status {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--success);
+
+    &[data-state="error"] {
+      color: var(--accent);
+    }
+  }
+
   /* ========================================================================
      5. Touch Device in Simulated Desktop View (~980px on physical phone)
      Scales up badge, controls, and typography so zoomed-out desktop POV
@@ -837,6 +1383,23 @@
 
     .device-mode-label {
       font-size: 2.1rem;
+    }
+
+    .saved-lists-btn,
+    .back-link-btn {
+      font-size: 1.3rem;
+      padding: 0.65rem 1.2rem;
+      gap: 0.55rem;
+    }
+
+    .saved-lists-btn svg {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+
+    .saved-count-badge {
+      font-size: 0.95rem;
+      padding: 0.15rem 0.5rem;
     }
 
     .theme-toggle-btn {
@@ -902,6 +1465,103 @@
     .empty-state-examples {
       font-size: 1.1rem;
     }
+
+    .save-dialog {
+      inline-size: min(94vw, 680px);
+    }
+
+    .save-dialog-header,
+    .save-dialog-body {
+      padding: 1.4rem 1.6rem;
+    }
+
+    .save-dialog-title {
+      font-size: 1.75rem;
+    }
+
+    .save-dialog-close {
+      font-size: 1.4rem;
+      min-inline-size: 60px;
+      min-block-size: 60px;
+    }
+
+    .save-field-label,
+    .save-queue-hint {
+      font-size: 1.25rem;
+    }
+
+    .save-dialog-actions {
+      gap: 1.25rem;
+    }
+
+    .save-action-btn,
+    .saved-load-btn,
+    .saved-action-btn,
+    .saved-confirm-btn,
+    .saved-backup-btn,
+    .saved-empty-cta,
+    .saved-list-details-summary {
+      min-block-size: 64px;
+      padding: 0.95rem 1.4rem;
+      font-size: 1.35rem;
+    }
+
+    .saved-input,
+    .saved-select {
+      min-block-size: 64px;
+      padding: 0.9rem 1.15rem;
+      font-size: 1.35rem;
+    }
+
+    .saved-controls-bar,
+    .saved-lists-items {
+      gap: 1.35rem;
+    }
+
+    .saved-list-card {
+      padding: 1.5rem;
+      gap: 1.25rem;
+    }
+
+    .saved-list-name {
+      font-size: 1.6rem;
+    }
+
+    .saved-list-count {
+      font-size: 1.15rem;
+      padding: 0.3rem 0.9rem;
+    }
+
+    .saved-list-meta,
+    .saved-page-notice,
+    .saved-confirm-message,
+    .saved-backup-summary,
+    .saved-backup-label,
+    .saved-import-status {
+      font-size: 1.2rem;
+    }
+
+    .saved-manage-actions,
+    .saved-confirm-actions,
+    .saved-rename-actions {
+      gap: 1.25rem;
+    }
+
+    .saved-url-item {
+      padding: 1rem 1.15rem;
+      gap: 0.9rem;
+    }
+
+    .saved-url-text,
+    .saved-json-textarea {
+      font-size: 1.15rem;
+    }
+
+    .saved-url-remove {
+      min-block-size: 60px;
+      padding: 0.75rem 1.25rem;
+      font-size: 1.25rem;
+    }
   }
 
   /* ========================================================================
@@ -961,18 +1621,40 @@
 }
 
 /* ==========================================================================
-   6. Reduced Motion Preference
+   6. Utilities & Reduced Motion Preference
    ========================================================================== */
 @layer utilities {
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .device-mode-banner,
     .composer-chevron,
+    .saved-lists-btn,
+    .back-link-btn,
     .theme-toggle-btn,
     .btn-tool,
     .card-btn,
     .video-link,
-    #txtVideoUrls {
+    #txtVideoUrls,
+    .saved-input,
+    .saved-select,
+    .saved-list-details-summary {
       transition: none;
+    }
+
+    .save-dialog,
+    .save-dialog::backdrop {
+      transition-duration: 0.1s;
     }
   }
 }
